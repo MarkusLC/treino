@@ -286,12 +286,23 @@ function cycleWeek(){
 // Progressão dupla: todas as séries no topo da faixa → +2,5 kg (superior) ou +5 kg (inferior).
 const hitTop = (e,last)=> !!last && last.sets.length>=e.sets && last.sets.every(s=>+s.r>=e.reps[1]);
 const nextW = (k,e,last,w)=> w!=="" && w!=null && hitTop(e,last) ? String(+w+(k[0]==="i"?5:2.5)) : (w ?? "");
+// Cargas revisadas pelo histórico em 23/12/2026. Valem até o exercício ser registrado de novo; depois volta a regra da progressão dupla.
+const SEED_TS = Date.parse("2026-12-23T12:00:00-03:00");
+const SEED = {"supino-reto":55,"remada-curvada":42.5,desenv:35,"puxada-sup":47,"triceps-testa":15,"rosca-dir":20,
+  "supino-inc":18,"puxada-ab":49.5,"remada-hal":14,crucifixo:10.5,"elev-lat":6,"face-pull":10,
+  agacha:20,stiff:30,leg45:100,flexora:50,terra:15,bulgaro:8,extensora:55,"flexora-b":57,carry:20};
+const seedFor = (k,id)=> SEED[id]!=null && !sessions.some(s=>s.day===k && s.ts>SEED_TS && (s.ex||[]).some(x=>x.id===id)) ? String(SEED[id]) : null;
+// Uma vez por revisão: descarta rascunho sem série marcada, senão a carga antiga continuaria na tela.
+if(ls.get("ul-seed",0)!==SEED_TS){
+  for(const k in PLAN) if(draft[k] && !Object.values(draft[k]).some(a=>a.some(s=>s.done))) delete draft[k];
+  ls.set("ul-draft",draft); ls.set("ul-seed",SEED_TS);
+}
 function ensureDraft(k){
   if(draft[k]) return draft[k];
   const obj={};
   PLAN[k].ex.forEach(e=>{
-    const last=lastFor(k,e.id);
-    obj[e.id]=Array.from({length:e.sets},(_,i)=>({w:nextW(k,e,last,last?.sets?.[i]?.w ?? last?.sets?.[0]?.w ?? ""), r:"", done:false}));
+    const last=lastFor(k,e.id), seed=seedFor(k,e.id);
+    obj[e.id]=Array.from({length:e.sets},(_,i)=>({w:seed ?? nextW(k,e,last,last?.sets?.[i]?.w ?? last?.sets?.[0]?.w ?? ""), r:"", done:false}));
   });
   draft[k]=obj; saveDraft(); return obj;
 }
