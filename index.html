@@ -278,9 +278,10 @@ function nextDay(){
   return last ? order[(order.indexOf(last.day)+1)%order.length] : order[0];
 }
 const busy = k=> !!draft[k] && Object.values(draft[k]).some(a=>a.some(s=>s.done));
-// Aceita só o que o "Copiar histórico" gera; "<" fica de fora porque parte dos campos vai pro HTML sem escape.
+// Aceita só o que o "Copiar histórico" gera. Parte dos campos vai pro HTML sem escape, então nenhum texto já decodificado pode ter < > " ' &.
+const safe = v=> typeof v==="string" ? !/[<>"'&]/.test(v) : v && typeof v==="object" ? Object.entries(v).every(([k,x])=>safe(k)&&safe(x)) : true;
 function parseBackup(txt){
-  try{ const a=JSON.parse(txt); if(!/</.test(txt) && Array.isArray(a) && a.every(s=>s && typeof s.day==="string" && typeof s.ts==="number")) return a.sort((x,y)=>y.ts-x.ts); }catch(e){}
+  try{ const a=JSON.parse(txt); if(Array.isArray(a) && safe(a) && a.every(s=>s && typeof s.day==="string" && typeof s.ts==="number")) return a.sort((x,y)=>y.ts-x.ts); }catch(e){}
   return null;
 }
 // Progressão dupla: todas as séries no topo da faixa → +2,5 kg (superior) ou +5 kg (inferior).
